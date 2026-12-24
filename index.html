@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindDecode — Unlock your potential</title>
+  <meta
+    name="description"
+    content="MindDecode offers fingerprint scans, DMIT reports and guided conversations for families."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Outfit:wght@700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- 1. Navigation -->
+  <header class="site-header" id="top">
+    <div class="nav-inner">
+      <a href="#top" class="brand-link" aria-label="MindDecode home">
+        <img
+          src="assets/logo-wide.jpg"
+          alt="MindDecode — Unlock your potential"
+          width="1035"
+          height="386"
+          class="nav-logo"
+        />
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <ul class="nav-links">
+          <li><a href="#moments">How it works</a></li>
+          <li><a href="#report">The report</a></li>
+          <li><a href="#origins">Before birth</a></li>
+          <li><a href="#reading">Reading</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="#contact" class="btn btn-orange btn-nav">Book a session</a>
+        <button
+          type="button"
+          class="nav-toggle"
+          id="nav-toggle"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          aria-label="Toggle navigation menu"
+        >
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <nav aria-label="Mobile">
+        <ul class="mobile-nav-links">
+          <li><a href="#moments">How it works</a></li>
+          <li><a href="#report">The report</a></li>
+          <li><a href="#origins">Before birth</a></li>
+          <li><a href="#reading">Further reading</a></li>
+          <li><a href="#contact" class="mobile-cta">Book a session</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 2. Hero Panel -->
+    <section class="panel-wrap hero-wrap" aria-labelledby="hero-title">
+      <div class="hero-panel">
+        <div class="hero-content">
+          <h1 id="hero-title" class="hero-title">
+            <span class="line-mask"><span class="line-inner">Nobody else has</span></span>
+            <span class="line-mask"><span class="line-inner">your child’s print.</span></span>
+          </h1>
+          <p class="hero-sub">
+            Fingerprint scan, DMIT report and a guided conversation for families.
+          </p>
+          <a href="#contact" class="btn btn-orange btn-hero">Book a session</a>
+        </div>
+
+        <div class="fingerprint-stage" aria-hidden="true">
+          <svg
+            id="fingerprint-svg"
+            class="fingerprint-svg"
+            viewBox="0 0 1000 540"
+            preserveAspectRatio="xMidYMax meet"
+            role="presentation"
+          >
+            <defs id="fingerprint-defs"></defs>
+            <g id="fingerprint-guides" class="fingerprint-guides"></g>
+            <g id="fingerprint-ridges" class="fingerprint-ridges"></g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. One visit, three moments -->
+    <section class="section moments-section" id="moments" aria-labelledby="moments-title">
+      <div class="container moments-grid">
+        <div class="moments-media">
+          <div class="arch-frame">
+            <img
+              src="assets/womb-artwork.jpg"
+              alt="Illustration showing a fetus in the womb connected to the developing brain, nervous system and fingerprints"
+              width="1254"
+              height="1254"
+              class="parallax-img womb-img"
+              data-parallax="womb"
+              loading="lazy"
+            />
+          </div>
+        </div>
+
+        <div class="moments-copy">
+          <h2 id="moments-title" class="section-title reveal-heading">
+            <span class="line-mask"><span class="line-inner">One visit, three</span></span>
+            <span class="line-mask"><span class="line-inner">moments</span></span>
+          </h2>
+
+          <div class="steps-list" id="steps-list">
+            <div class="steps-track" aria-hidden="true">
+              <div class="steps-track-fill" id="steps-track-fill"></div>
+            </div>
+
+            <article class="step-item is-active" data-step="1">
+              <span class="step-num" aria-hidden="true">1</span>
+              <div class="step-body">
+                <h3 class="step-title">Scan</h3>
+                <p class="step-desc">We capture ten fingerprints.</p>
+              </div>
+            </article>
+
+            <article class="step-item" data-step="2">
+              <span class="step-num" aria-hidden="true">2</span>
+              <div class="step-body">
+                <h3 class="step-title">Read</h3>
+                <p class="step-desc">You receive your DMIT report.</p>
+              </div>
+            </article>
+
+            <article class="step-item" data-step="3">
+              <span class="step-num" aria-hidden="true">3</span>
+              <div class="step-body">
+                <h3 class="step-title">Talk</h3>
+                <p class="step-desc">Compare it with what you see at home and school.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. What's in your report -->
+    <section class="section report-section" id="report" aria-labelledby="report-title">
+      <div class="container">
+        <h2 id="report-title" class="section-title reveal-heading">
+          <span class="line-mask"><span class="line-inner">What’s in your report</span></span>
+        </h2>
+      </div>
+
+      <div class="report-bands" role="list">
+        <!-- DISC (Orange) -->
+        <div
+          class="report-band band-orange"
+          role="listitem"
+          data-band="disc"
+          tabindex="0"
+          aria-expanded="false"
+          aria-controls="band-detail-disc"
+        >
+          <div class="band-inner">
+            <div class="band-header">
+              <h3 class="band-title">DISC</h3>
+              <p class="band-summary">
+                Dominance, Influence, Steadiness, Compliance. William Moulton Marston.
+              </p>
+              <span class="band-toggle" aria-hidden="true"></span>
+            </div>
+            <div class="band-details" id="band-detail-disc">
+              <div class="band-details-inner">
+                <ul class="detail-grid detail-grid-4">
+                  <li>
+                    <strong>Dominance</strong>
+                    <span>Focus on action, results, and taking charge of challenges.</span>
+                  </li>
+                  <li>
+                    <strong>Influence</strong>
+                    <span>Focus on expression, persuasion, and connecting with others.</span>
+                  </li>
+                  <li>
+                    <strong>Steadiness</strong>
+                    <span>Focus on patience, consistency, and calm cooperation.</span>
+                  </li>
+                  <li>
+                    <strong>Compliance</strong>
+                    <span>Focus on accuracy, structure, and careful analysis.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Multiple Intelligences (Cobalt) -->
+        <div
+          class="report-band band-cobalt"
+          role="listitem"
+          data-band="mi"
+          tabindex="0"
+          aria-expanded="false"
+          aria-controls="band-detail-mi"
+        >
+          <div class="band-inner">
+            <div class="band-header">
+              <h3 class="band-title">Multiple<br />Intelligences</h3>
+              <p class="band-summary">
+                Eight ways of being capable. Howard Gardner, grouped into Walter McKenzie’s three domains.
+              </p>
+              <span class="band-toggle" aria-hidden="true"></span>
+            </div>
+            <div class="band-details" id="band-detail-mi">
+              <div class="band-details-inner">
+                <ul class="detail-grid detail-grid-3">
+                  <li>
+                    <strong>Interactive</strong>
+                    <span>Linguistic, Bodily-Kinaesthetic, Interpersonal.</span>
+                  </li>
+                  <li>
+                    <strong>Analytic</strong>
+                    <span>Logical-Mathematical, Musical, Naturalist.</span>
+                  </li>
+                  <li>
+                    <strong>Introspective</strong>
+                    <span>Visual-Spatial, Intrapersonal.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIASEC (Lime) -->
+        <div
+          class="report-band band-lime"
+          role="listitem"
+          data-band="riasec"
+          tabindex="0"
+          aria-expanded="false"
+          aria-controls="band-detail-riasec"
+        >
+          <div class="band-inner">
+            <div class="band-header">
+              <h3 class="band-title">RIASEC</h3>
+              <p class="band-summary">
+                Six kinds of career interest. John L. Holland.
+              </p>
+              <span class="band-toggle" aria-hidden="true"></span>
+            </div>
+            <div class="band-details" id="band-detail-riasec">
+              <div class="band-details-inner">
+                <ul class="detail-grid detail-grid-6">
+                  <li>
+                    <strong>Realistic</strong>
+                    <span>Hands-on, practical, building and fixing.</span>
+                  </li>
+                  <li>
+                    <strong>Investigative</strong>
+                    <span>Curious, analytical, exploring ideas.</span>
+                  </li>
+                  <li>
+                    <strong>Artistic</strong>
+                    <span>Expressive, creative, open-ended work.</span>
+                  </li>
+                  <li>
+                    <strong>Social</strong>
+                    <span>Helping, teaching, supporting people.</span>
+                  </li>
+                  <li>
+                    <strong>Enterprising</strong>
+                    <span>Leading, organising, pitching initiatives.</span>
+                  </li>
+                  <li>
+                    <strong>Conventional</strong>
+                    <span>Orderly, detail-oriented, managing systems.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="container">
+        <p class="endorsement-note">None of these people endorse MindDecode or DMIT.</p>
+      </div>
+    </section>
+
+    <!-- 5. It begins before birth -->
+    <section class="dark-section" id="origins" aria-labelledby="birth-title">
+      <div class="container dark-inner">
+        <h2 id="birth-title" class="section-title section-title-light reveal-heading">
+          <span class="line-mask"><span class="line-inner">It begins before birth</span></span>
+        </h2>
+
+        <figure class="connection-figure">
+          <div class="connection-frame">
+            <img
+              src="assets/the-connection.jpg"
+              alt="The Connection infographic illustrating Brain, Nervous System and Fingerprints forming before birth"
+              width="1254"
+              height="1254"
+              class="connection-img parallax-img"
+              data-parallax="connection"
+              loading="lazy"
+            />
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 6. Further reading -->
+    <section class="section reading-section" id="reading" aria-labelledby="reading-title">
+      <div class="container">
+        <h2 id="reading-title" class="section-title reveal-heading">
+          <span class="line-mask"><span class="line-inner">Further reading</span></span>
+        </h2>
+
+        <div class="reading-grid">
+          <ul class="reading-col">
+            <li class="reading-item">
+              <span class="reading-author">Theodore J. Berry</span>
+              <span class="reading-work">The Hand as a Mirror of Systemic Disease</span>
+            </li>
+            <li class="reading-item">
+              <span class="reading-author">Jamshed Mavalwala</span>
+              <span class="reading-work">Dermatoglyphics: An International Perspective</span>
+            </li>
+            <li class="reading-item">
+              <span class="reading-author">Norris M. Durham and Chris C. Plato</span>
+              <span class="reading-work">Trends in Dermatoglyphic Research</span>
+            </li>
+            <li class="reading-item">
+              <span class="reading-author">Joseph LeDoux</span>
+              <span class="reading-work">The Emotional Brain</span>
+            </li>
+          </ul>
+
+          <ul class="reading-col">
+            <li class="reading-item">
+              <span class="reading-author">Blanka Schaumann and Milton Alter</span>
+              <span class="reading-work">Dermatoglyphics in Medical Disorders</span>
+            </li>
+            <li class="reading-item">
+              <span class="reading-author">Amrita Bagga</span>
+              <span class="reading-work">Research on schizophrenia</span>
+            </li>
+            <li class="reading-item">
+              <span class="reading-author">Gordon Dryden and Jeannette Vos</span>
+              <span class="reading-work">The Learning Revolution</span>
+            </li>
+          </ul>
+        </div>
+
+        <p class="reading-note">These works do not validate DMIT reports.</p>
+      </div>
+    </section>
+
+    <!-- 7. Clearly visible scientific note -->
+    <section class="good-to-know" aria-label="Important note">
+      <div class="container">
+        <p class="gtk-text">
+          <strong>Good to know:</strong> Fingerprints are not scientifically shown to measure
+          intelligence, personality or career aptitude. Treat the report as a talking point,
+          never a limit on a child’s choices.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- 8. Orange footer panel -->
+  <footer class="panel-wrap footer-wrap" id="contact">
+    <div class="footer-panel">
+      <div class="footer-main">
+        <div class="footer-copy">
+          <p class="footer-eyebrow">MindDecode · Unlock your potential</p>
+          <h2 class="footer-title reveal-heading">
+            <span class="line-mask"><span class="line-inner">Come and talk</span></span>
+            <span class="line-mask"><span class="line-inner">with us.</span></span>
+          </h2>
+          <p class="footer-lead">
+            Fingerprint scan, DMIT report and a guided conversation for families.
+          </p>
+          <div class="footer-cta-row">
+            <button type="button" class="btn btn-navy btn-footer" id="open-booking-btn">
+              Book a session
+            </button>
+            <a href="#moments" class="footer-secondary-link">See how a visit works</a>
+          </div>
+        </div>
+
+        <div class="footer-logo-badge">
+          <img
+            src="assets/logo-square.jpg"
+            alt="MindDecode — Unlock your potential"
+            width="1280"
+            height="1280"
+            class="footer-logo"
+            loading="lazy"
+          />
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <nav class="footer-nav" aria-label="Footer">
+          <a href="#moments">How it works</a>
+          <a href="#report">What’s in your report</a>
+          <a href="#origins">It begins before birth</a>
+          <a href="#reading">Further reading</a>
+        </nav>
+
+        <div class="footer-meta">
+          <span class="footer-copy-note">© 2026 MindDecode</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightweight Booking Modal -->
+  <div class="modal-overlay" id="booking-modal" hidden aria-hidden="true">
+    <div
+      class="modal-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modal-title"
+    >
+      <button
+        type="button"
+        class="modal-close"
+        id="close-booking-btn"
+        aria-label="Close booking form"
+      >
+        &times;
+      </button>
+      <h2 id="modal-title" class="modal-title">Book a session</h2>
+      <p class="modal-sub">
+        Share your details and we will follow up to arrange a family visit.
+      </p>
+
+      <form class="booking-form" id="booking-form" novalidate>
+        <div class="field">
+          <label for="parent-name">Parent or guardian name</label>
+          <input
+            type="text"
+            id="parent-name"
+            name="name"
+            autocomplete="name"
+            required
+            placeholder="Your name"
+          />
+        </div>
+
+        <div class="field">
+          <label for="contact-info">Email or phone number</label>
+          <input
+            type="text"
+            id="contact-info"
+            name="contact"
+            required
+            placeholder="you@example.com"
+          />
+        </div>
+
+        <div class="field">
+          <label for="visit-notes">Anything you’d like us to know (optional)</label>
+          <textarea
+            id="visit-notes"
+            name="notes"
+            rows="3"
+            placeholder="Preferred day or questions"
+          ></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-orange btn-submit">Request a visit</button>
+        <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- GSAP & ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <script src="script.js" defer></script>
+</body>
+</html>
