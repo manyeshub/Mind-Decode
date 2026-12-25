@@ -108,7 +108,8 @@
       const totalSamples = perSeg * 2 + 1;
       const xs = new Float32Array(totalSamples);
       const ys = new Float32Array(totalSamples);
-      const angles = new Float32Array(totalSamples);
+      const coss = new Float32Array(totalSamples);
+      const sins = new Float32Array(totalSamples);
       const dists = new Float32Array(totalSamples);
 
       let totalLen = 0;
@@ -122,12 +123,14 @@
           const y = cubic(seg.y0, seg.y1, seg.y2, seg.y3, t);
           const dx = cubicDeriv(seg.x0, seg.x1, seg.x2, seg.x3, t);
           const dy = cubicDeriv(seg.y0, seg.y1, seg.y2, seg.y3, t);
+          const invLen = 1 / (Math.hypot(dx, dy) || 1);
           if (idx > 0) {
             totalLen += Math.hypot(x - xs[idx - 1], y - ys[idx - 1]);
           }
           xs[idx] = x;
           ys[idx] = y;
-          angles[idx] = Math.atan2(dy, dx);
+          coss[idx] = dx * invLen;
+          sins[idx] = dy * invLen;
           dists[idx] = totalLen;
           idx++;
         }
@@ -139,11 +142,11 @@
         hitPoints.push({ x: xs[i], y: ys[i] });
       }
 
-      return { xs, ys, angles, dists, totalLen, count: idx, hitPoints, seg1, seg2 };
+      return { xs, ys, coss, sins, dists, totalLen, count: idx, hitPoints, seg1, seg2 };
     }
 
     // Fast binary-search arc-length lookup (writes into shared out object to avoid GC)
-    const sampleOut = { x: 0, y: 0, angle: 0 };
+    const sampleOut = { x: 0, y: 0, cos: 1, sin: 0 };
     function sampleArch(lut, d) {
       const dists = lut.dists;
       let lo = 0;
@@ -158,13 +161,11 @@
       const frac = d1 > d0 ? (d - d0) / (d1 - d0) : 0;
       sampleOut.x = lut.xs[lo] + (lut.xs[hi] - lut.xs[lo]) * frac;
       sampleOut.y = lut.ys[lo] + (lut.ys[hi] - lut.ys[lo]) * frac;
-
-      // Shortest angle interpolation
-      let a0 = lut.angles[lo];
-      let da = lut.angles[hi] - a0;
-      if (da > Math.PI) da -= Math.PI * 2;
-      if (da < -Math.PI) da += Math.PI * 2;
-      sampleOut.angle = a0 + da * frac;
+      const cx0 = lut.coss[lo] + (lut.coss[hi] - lut.coss[lo]) * frac;
+      const sy0 = lut.sins[lo] + (lut.sins[hi] - lut.sins[lo]) * frac;
+      const norm = 1 / (Math.hypot(cx0, sy0) || 1);
+      sampleOut.cos = cx0 * norm;
+      sampleOut.sin = sy0 * norm;
       return sampleOut;
     }
 
@@ -224,7 +225,7 @@
     function resize() {
       const rect = stage.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, isSmallScreen ? 1.5 : 1.75);
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
       scaleX = canvas.width / VW;
@@ -236,7 +237,7 @@
     let pointerActive = false;
     let pointerX = -9999;
     let pointerY = -9999;
-    const glowRadius = 110;
+    const glowRadiusSq = 110 * 110;
 
     if (canHover && !prefersReducedMotion) {
       stage.addEventListener(
@@ -274,35 +275,42 @@
       const advances = phraseMetrics.advances;
       const nChars = chars.length;
 
+      const revealing = !prefersReducedMotion && animate && elapsed < 1.9;
       for (let r = 0; r < ridges.length; r++) {
         const ridge = ridges[r];
         const lut = ridge.lut;
 
-        // Centre-outward entrance animation
+        // Centre-outward entrance animation (skipped once done)
         let alpha = 1;
         let revealScale = 1;
-        if (!prefersReducedMotion && animate) {
+        if (revealing) {
           const t = Math.max(0, Math.min(1, (elapsed - ridge.startDelay) / 0.85));
-          // Ease out cubic
           const eased = 1 - Math.pow(1 - t, 3);
           alpha = eased;
           revealScale = 0.93 + 0.07 * eased;
         }
         if (alpha <= 0.004) continue;
 
-        // Hover glow proximity interpolation (no expensive CPU filters!)
+        // Hover glow proximity (squared distance, zero Math.hypot overhead)
         if (pointerActive && canHover && !prefersReducedMotion) {
-          let minDist = Infinity;
+          let minDistSq = Infinity;
           const pts = lut.hitPoints;
           for (let p = 0; p < pts.length; p++) {
-            const d = Math.hypot(pts[p].x - pointerX, pts[p].y - pointerY);
-            if (d < minDist) minDist = d;
+            const dx = pts[p].x - pointerX;
+            const dy = pts[p].y - pointerY;
+            const dSq = dx * dx + dy * dy;
+            if (dSq < minDistSq) minDistSq = dSq;
           }
-          ridge.targetGlow = minDist < glowRadius ? 1 : 0;
+          ridge.targetGlow = minDistSq < glowRadiusSq ? 1 : 0;
         } else {
           ridge.targetGlow = 0;
         }
-        ridge.glow += (ridge.targetGlow - ridge.glow) * Math.min(1, dt * 10);
+        if (ridge.glow !== ridge.targetGlow) {
+          ridge.glow += (ridge.targetGlow - ridge.glow) * Math.min(1, dt * 10);
+          if (Math.abs(ridge.targetGlow - ridge.glow) < 0.005) {
+            ridge.glow = ridge.targetGlow;
+          }
+        }
 
         // Continuous seamless drift
         if (animate && !prefersReducedMotion) {
@@ -310,15 +318,13 @@
           if (ridge.offset < 0) ridge.offset += pLen;
         }
 
-        ctx.save();
-        if (revealScale !== 1) {
-          ctx.translate(cx, baseY);
-          ctx.scale(revealScale, revealScale);
-          ctx.translate(-cx, -baseY);
-        }
+        const s = revealScale;
+        const g = ridge.glow;
+        const baseX = cx * (1 - s);
+        const baseTY = baseY * (1 - s);
 
         // Subtle guide curve beneath words
-        const g = ridge.glow;
+        ctx.setTransform(scaleX * s, 0, 0, scaleY * s, baseX * scaleX, baseTY * scaleY);
         ctx.beginPath();
         ctx.moveTo(lut.seg1.x0, lut.seg1.y0);
         ctx.bezierCurveTo(
@@ -347,49 +353,55 @@
         }
         ctx.stroke();
 
-        // Determine crisp text fill color (smooth blend from white to orange on hover)
+        // Determine crisp text fill color
         const orangeMix = ridge.isAccent ? 1 : g;
-        const cr = 255;
-        const cg = Math.round(255 + (90 - 255) * orangeMix);
-        const cb = Math.round(255 + (31 - 255) * orangeMix);
+        const cg = (255 + (90 - 255) * orangeMix) | 0;
+        const cb = (255 + (31 - 255) * orangeMix) | 0;
         ctx.globalAlpha = alpha;
-        ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
+        ctx.fillStyle = `rgb(255,${cg},${cb})`;
 
-        // Walk the arch drawing repeating phrase characters
+        const hasGlowStroke = g > 0.18;
+        if (hasGlowStroke) {
+          ctx.lineWidth = 3 * g;
+          ctx.strokeStyle = `rgba(255, 110, 50, ${0.3 * g})`;
+        }
+
+        // Walk the arch drawing chars with DIRECT setTransform (no save/restore stack!)
         let dist = -ridge.offset;
         let charIdx = 0;
-        // Skip forward to first visible char without negative modulo issues
         while (dist + advances[charIdx] < 0) {
           dist += advances[charIdx];
           charIdx = (charIdx + 1) % nChars;
         }
 
         const totalLen = lut.totalLen;
+        const sxS = scaleX * s;
+        const syS = scaleY * s;
         while (dist < totalLen) {
           const adv = advances[charIdx];
           const mid = dist + adv * 0.5;
           if (mid >= 0 && mid <= totalLen) {
             const pt = sampleArch(lut, mid);
-            // Skip characters completely below the visible canvas edge
             if (pt.y <= VH + fontSize) {
-              ctx.save();
-              ctx.translate(pt.x, pt.y);
-              ctx.rotate(pt.angle);
-              if (g > 0.18) {
-                // Lightweight luminous orange halo without GPU-killing shadowBlur
-                ctx.lineWidth = 3.2 * g;
-                ctx.strokeStyle = `rgba(255, 110, 50, ${0.32 * g})`;
+              const px = (baseX + pt.x * s) * scaleX;
+              const py = (baseTY + pt.y * s) * scaleY;
+              ctx.setTransform(
+                pt.cos * sxS,
+                pt.sin * syS,
+                -pt.sin * sxS,
+                pt.cos * syS,
+                px,
+                py
+              );
+              if (hasGlowStroke) {
                 ctx.strokeText(chars[charIdx], 0, 0);
               }
               ctx.fillText(chars[charIdx], 0, 0);
-              ctx.restore();
             }
           }
           dist += adv;
           charIdx = (charIdx + 1) % nChars;
         }
-
-        ctx.restore();
       }
       ctx.globalAlpha = 1;
     }
@@ -557,6 +569,21 @@
       });
     }
 
+    // Smooth anchor scrolling for in-page links (without conflicting with ScrollTrigger)
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+      anchor.addEventListener("click", (e) => {
+        const href = anchor.getAttribute("href");
+        if (!href || href === "#") return;
+        const target = document.querySelector(href);
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({
+          behavior: prefersReducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      });
+    });
+
     if (desktopLinks.length && "IntersectionObserver" in window) {
       const linkById = new Map();
       desktopLinks.forEach((link) => {
@@ -656,7 +683,11 @@
 
     const gsap = window.gsap;
     const ScrollTrigger = window.ScrollTrigger;
-    if (ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+    gsap.config({ force3D: true });
+    if (ScrollTrigger) {
+      gsap.registerPlugin(ScrollTrigger);
+      ScrollTrigger.config({ ignoreMobileResize: true });
+    }
 
     // Hero headline lines rise into view once
     const heroLines = document.querySelectorAll(".hero-title .line-inner");
@@ -710,7 +741,8 @@
         trigger: stepsList,
         start: "top 72%",
         end: "bottom 58%",
-        scrub: 0.45,
+        scrub: true,
+        fastScrollEnd: true,
         onUpdate: (self) => {
           const p = self.progress;
           gsap.set(stepsFill, { scaleY: Math.max(0.06, p) });
