@@ -91,19 +91,22 @@
       guide.setAttribute("class", "fp-ring-guide");
       svg.appendChild(guide);
 
-      // Repeat words to fill the entire circumference evenly
-      const avgCharW = 8.3;
+      // Repeat words to fill the entire circumference evenly with clean seam
+      const avgCharW = 8.4;
       const targetChars = Math.max(20, Math.floor(circumference / avgCharW));
-      let stream = "";
+      const picked = [];
+      let totalLen = 0;
       let wi = i % WORDS.length;
-      while (stream.length < targetChars) {
-        const next = `${WORDS[wi % WORDS.length]} · `;
-        if (stream.length + next.length > targetChars + 10 && stream.length > 0) {
+      while (totalLen < targetChars) {
+        const chunk = `${WORDS[wi % WORDS.length]} · `;
+        if (picked.length > 0 && totalLen + chunk.length > targetChars + 6) {
           break;
         }
-        stream += next;
+        picked.push(WORDS[wi % WORDS.length]);
+        totalLen += chunk.length;
         wi++;
       }
+      const stream = `${picked.join(" · ")} ·`;
 
       const text = document.createElementNS(SVG_NS, "text");
       text.setAttribute("class", "fp-ring-text");
@@ -116,7 +119,7 @@
       );
       textPath.setAttribute("textLength", circumference.toFixed(1));
       textPath.setAttribute("lengthAdjust", "spacing");
-      textPath.textContent = stream.trim();
+      textPath.textContent = stream;
       text.appendChild(textPath);
       svg.appendChild(text);
 

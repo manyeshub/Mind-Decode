@@ -417,8 +417,6 @@ footer[id] {
   margin: clamp(20px, 3vw, 36px) auto 0;
   aspect-ratio: 1000 / 540;
   cursor: crosshair;
-  overflow: hidden;
-  contain: strict;
 }
 
 .fp-ring {
