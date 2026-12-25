@@ -409,7 +409,7 @@ footer[id] {
   font-size: 0.98rem;
 }
 
-/* Giant Fingerprint Canvas (60fps+ HiDPI) */
+/* Giant Fingerprint — Pure GPU-Composited Rotating Rings (0% JS CPU, 120fps) */
 .fingerprint-stage {
   position: relative;
   width: 100%;
@@ -417,15 +417,79 @@ footer[id] {
   margin: clamp(20px, 3vw, 36px) auto 0;
   aspect-ratio: 1000 / 540;
   cursor: crosshair;
-  contain: layout paint style;
+  overflow: hidden;
+  contain: strict;
 }
 
-.fingerprint-canvas {
+.fp-ring {
+  position: absolute;
+  left: 50%;
+  top: 103.7%;
+  transform: translate(-50%, -50%) rotate(0deg);
+  pointer-events: none;
+  will-change: transform;
+  animation: fp-spin-cw var(--fp-dur, 70s) linear infinite;
+}
+
+.fp-ring.is-ccw {
+  animation-name: fp-spin-ccw;
+}
+
+.fp-ring svg {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
-  transform: translateZ(0);
-  will-change: transform;
+  overflow: visible;
+}
+
+.fp-ring-guide {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.09);
+  stroke-width: 1;
+}
+
+.fp-ring.is-accent .fp-ring-guide,
+.fp-ring.is-glow .fp-ring-guide {
+  stroke: rgba(255, 90, 31, 0.32);
+}
+
+.fp-ring-text {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  fill: #ffffff;
+  transition: fill 0.2s ease;
+  user-select: none;
+}
+
+.fp-ring.is-accent .fp-ring-text,
+.fp-ring.is-glow .fp-ring-text {
+  fill: var(--orange);
+}
+
+@keyframes fp-spin-cw {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes fp-spin-ccw {
+  from {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-ring {
+    animation: none !important;
+  }
 }
 
 /* ==========================================================================
