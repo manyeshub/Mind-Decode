@@ -379,6 +379,38 @@ footer[id] {
   align-items: center;
 }
 
+/* Blended Neural Brain Background (keeps cobalt dominant & text razor-sharp) */
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hero-bg-img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(100%, 780px);
+  height: 118%;
+  object-fit: cover;
+  object-position: center 22%;
+  transform: translate(-50%, -50%) scale(1.06);
+  opacity: 0.36;
+  mix-blend-mode: screen;
+  filter: saturate(1.15) contrast(1.06);
+}
+
+.hero-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 56% 52% at 50% 34%, rgba(23, 54, 209, 0.28) 0%, rgba(23, 54, 209, 0.78) 62%, var(--cobalt) 92%),
+    linear-gradient(180deg, rgba(23, 54, 209, 0.58) 0%, rgba(23, 54, 209, 0.28) 46%, rgba(23, 54, 209, 0.78) 100%);
+}
+
 .hero-content {
   position: relative;
   z-index: 2;
@@ -412,6 +444,7 @@ footer[id] {
 /* Giant Fingerprint — Pure GPU-Composited Rotating Rings (0% JS CPU, 120fps) */
 .fingerprint-stage {
   position: relative;
+  z-index: 2;
   width: 100%;
   max-width: 1120px;
   margin: clamp(20px, 3vw, 36px) auto 0;
