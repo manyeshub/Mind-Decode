@@ -1,11 +1,10 @@
 /* ==========================================================================
-   MindDecode — Interactive Fingerprint & GSAP ScrollTrigger Motion
+   MindDecode — Smooth 60fps+ HiDPI Fingerprint Canvas & GSAP Motion
    ========================================================================== */
 
 (function () {
   "use strict";
 
-  const SVG_NS = "http://www.w3.org/2000/svg";
   const WORDS = [
     "curious",
     "logical",
@@ -27,177 +26,460 @@
   const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
   /* ------------------------------------------------------------------------
-     1. Build Giant Concentric Arched SVG Fingerprint with textPath
+     1. High-Performance Concentric Arched Fingerprint Renderer (Canvas 2D)
+        - Zero SVG textPath reflow or CSS blur filters
+        - Precomputed Float32Array arc-length lookup tables
+        - Seamless continuous drift at 2.25x speed (50% + 50% faster)
+        - Auto-pauses when off-screen or tab is hidden
      ------------------------------------------------------------------------ */
-  function buildFingerprint() {
-    const svg = document.getElementById("fingerprint-svg");
-    const defs = document.getElementById("fingerprint-defs");
-    const guidesGroup = document.getElementById("fingerprint-guides");
-    const ridgesGroup = document.getElementById("fingerprint-ridges");
-    if (!svg || !defs || !guidesGroup || !ridgesGroup) return [];
+  function initFingerprintCanvas() {
+    const canvas = document.getElementById("fingerprint-canvas");
+    const stage = canvas ? canvas.closest(".fingerprint-stage") : null;
+    if (!canvas || !stage) return;
 
-    // Lighter ridge count on phones for crisp legibility & 60fps performance
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return;
+
+    // Logical coordinate space matches the original SVG viewBox (1000 x 540)
+    const VW = 1000;
+    const VH = isSmallScreen ? 610 : 540;
     const ridgeCount = isSmallScreen ? 11 : 15;
     const cx = 500;
-    const baseY = 556;
-    const accentIndices = isSmallScreen ? new Set([2, 6, 9]) : new Set([2, 5, 9, 13]);
+    const baseY = isSmallScreen ? 626 : 556;
+    const accentIndices = isSmallScreen
+      ? new Set([2, 6, 9])
+      : new Set([2, 5, 9, 13]);
+    const fontSize = isSmallScreen ? 15.5 : 15;
+    const letterSpacing = fontSize * 0.04;
+    const fontSpec = `700 ${fontSize}px "DM Sans", system-ui, -apple-system, sans-serif`;
 
-    const ridgeData = [];
+    // Cubic Bezier evaluator
+    function cubic(p0, p1, p2, p3, t) {
+      const mt = 1 - t;
+      return (
+        mt * mt * mt * p0 +
+        3 * mt * mt * t * p1 +
+        3 * mt * t * t * p2 +
+        t * t * t * p3
+      );
+    }
 
-    for (let i = 0; i < ridgeCount; i++) {
-      const rx = 56 + i * (isSmallScreen ? 40 : 34);
-      const ry = 54 + i * (isSmallScreen ? 41 : 33.5);
-      // Slight organic asymmetry matching a real fingerprint arch
-      const lean = Math.sin(i * 0.45) * 6;
+    function cubicDeriv(p0, p1, p2, p3, t) {
+      const mt = 1 - t;
+      return (
+        3 * mt * mt * (p1 - p0) +
+        6 * mt * t * (p2 - p1) +
+        3 * t * t * (p3 - p2)
+      );
+    }
+
+    // Build precomputed LUT for one symmetric-ish arch made of two cubics
+    function buildArchLUT(rx, ry, lean) {
       const topY = baseY - ry;
       const leftX = cx - rx;
       const rightX = cx + rx;
-
-      // Smooth concentric arch using two cubic Beziers
       const c1y = baseY - ry * 0.68;
       const c2xLeft = cx - rx * 0.56 + lean;
       const c2xRight = cx + rx * 0.56 + lean;
       const peakX = cx + lean;
 
-      const d = [
-        `M ${leftX.toFixed(1)} ${baseY.toFixed(1)}`,
-        `C ${(leftX + rx * 0.04).toFixed(1)} ${c1y.toFixed(1)}, ${c2xLeft.toFixed(1)} ${topY.toFixed(1)}, ${peakX.toFixed(1)} ${topY.toFixed(1)}`,
-        `C ${c2xRight.toFixed(1)} ${topY.toFixed(1)}, ${(rightX - rx * 0.04).toFixed(1)} ${c1y.toFixed(1)}, ${rightX.toFixed(1)} ${baseY.toFixed(1)}`,
-      ].join(" ");
+      const seg1 = {
+        x0: leftX,
+        y0: baseY,
+        x1: leftX + rx * 0.04,
+        y1: c1y,
+        x2: c2xLeft,
+        y2: topY,
+        x3: peakX,
+        y3: topY,
+      };
+      const seg2 = {
+        x0: peakX,
+        y0: topY,
+        x1: c2xRight,
+        y1: topY,
+        x2: rightX - rx * 0.04,
+        y2: c1y,
+        x3: rightX,
+        y3: baseY,
+      };
 
-      const pathId = `fp-ridge-path-${i}`;
-      const pathEl = document.createElementNS(SVG_NS, "path");
-      pathEl.setAttribute("id", pathId);
-      pathEl.setAttribute("d", d);
-      defs.appendChild(pathEl);
+      const perSeg = 140;
+      const totalSamples = perSeg * 2 + 1;
+      const xs = new Float32Array(totalSamples);
+      const ys = new Float32Array(totalSamples);
+      const angles = new Float32Array(totalSamples);
+      const dists = new Float32Array(totalSamples);
 
-      // Subtle guide curve beneath words to reinforce the ridge silhouette
-      const guideEl = document.createElementNS(SVG_NS, "path");
-      guideEl.setAttribute("d", d);
-      guideEl.setAttribute(
-        "class",
-        accentIndices.has(i) ? "ridge-guide is-orange" : "ridge-guide"
-      );
-      guidesGroup.appendChild(guideEl);
-
-      // Repeat words generously so text covers the full arch seamlessly
-      const length = pathEl.getTotalLength();
-      const fontSize = isSmallScreen ? 15.5 : 15;
-      const phraseStart = i % WORDS.length;
-      let stream = "";
-      // Approximate characters needed (+ buffer for continuous drift)
-      const targetChars = Math.ceil((length / (fontSize * 0.56)) * 1.45);
-      let cursor = phraseStart;
-      while (stream.length < targetChars) {
-        stream += `${WORDS[cursor % WORDS.length]} · `;
-        cursor += 1;
+      let totalLen = 0;
+      let idx = 0;
+      for (let s = 0; s < 2; s++) {
+        const seg = s === 0 ? seg1 : seg2;
+        const startI = s === 0 ? 0 : 1;
+        for (let i = startI; i <= perSeg; i++) {
+          const t = i / perSeg;
+          const x = cubic(seg.x0, seg.x1, seg.x2, seg.x3, t);
+          const y = cubic(seg.y0, seg.y1, seg.y2, seg.y3, t);
+          const dx = cubicDeriv(seg.x0, seg.x1, seg.x2, seg.x3, t);
+          const dy = cubicDeriv(seg.y0, seg.y1, seg.y2, seg.y3, t);
+          if (idx > 0) {
+            totalLen += Math.hypot(x - xs[idx - 1], y - ys[idx - 1]);
+          }
+          xs[idx] = x;
+          ys[idx] = y;
+          angles[idx] = Math.atan2(dy, dx);
+          dists[idx] = totalLen;
+          idx++;
+        }
       }
 
-      const textEl = document.createElementNS(SVG_NS, "text");
-      textEl.setAttribute(
-        "class",
-        accentIndices.has(i) ? "ridge-text is-accent" : "ridge-text"
-      );
-      textEl.setAttribute("font-size", String(fontSize));
-
-      const textPathEl = document.createElementNS(SVG_NS, "textPath");
-      textPathEl.setAttribute("href", `#${pathId}`);
-      textPathEl.setAttributeNS(
-        "http://www.w3.org/1999/xlink",
-        "xlink:href",
-        `#${pathId}`
-      );
-      const startOffset = -((i * 19) % 140);
-      textPathEl.setAttribute("startOffset", `${startOffset}px`);
-      textPathEl.textContent = stream;
-
-      textEl.appendChild(textPathEl);
-      ridgesGroup.appendChild(textEl);
-
-      // Pre-sample points along the path for fast 60fps cursor glow hit-testing
-      const sampleCount = 28;
-      const points = [];
-      for (let s = 0; s <= sampleCount; s++) {
-        const pt = pathEl.getPointAtLength((length * s) / sampleCount);
-        points.push({ x: pt.x, y: pt.y });
+      // Coarse hit-test points for fast hover glow
+      const hitPoints = [];
+      for (let i = 0; i < totalSamples; i += 10) {
+        hitPoints.push({ x: xs[i], y: ys[i] });
       }
 
-      ridgeData.push({
+      return { xs, ys, angles, dists, totalLen, count: idx, hitPoints, seg1, seg2 };
+    }
+
+    // Fast binary-search arc-length lookup (writes into shared out object to avoid GC)
+    const sampleOut = { x: 0, y: 0, angle: 0 };
+    function sampleArch(lut, d) {
+      const dists = lut.dists;
+      let lo = 0;
+      let hi = lut.count - 1;
+      while (lo + 1 < hi) {
+        const mid = (lo + hi) >> 1;
+        if (dists[mid] <= d) lo = mid;
+        else hi = mid;
+      }
+      const d0 = dists[lo];
+      const d1 = dists[hi];
+      const frac = d1 > d0 ? (d - d0) / (d1 - d0) : 0;
+      sampleOut.x = lut.xs[lo] + (lut.xs[hi] - lut.xs[lo]) * frac;
+      sampleOut.y = lut.ys[lo] + (lut.ys[hi] - lut.ys[lo]) * frac;
+
+      // Shortest angle interpolation
+      let a0 = lut.angles[lo];
+      let da = lut.angles[hi] - a0;
+      if (da > Math.PI) da -= Math.PI * 2;
+      if (da < -Math.PI) da += Math.PI * 2;
+      sampleOut.angle = a0 + da * frac;
+      return sampleOut;
+    }
+
+    // Build reusable character advance cache once font is loaded
+    const charWidths = new Map();
+    function measurePhrase(text) {
+      ctx.font = fontSpec;
+      const chars = [];
+      const advances = [];
+      let total = 0;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        let w = charWidths.get(ch);
+        if (w === undefined) {
+          w = ctx.measureText(ch).width + letterSpacing;
+          charWidths.set(ch, w);
+        }
+        chars.push(ch);
+        advances.push(w);
+        total += w;
+      }
+      return { chars, advances, total };
+    }
+
+    const basePhrase = `${WORDS.join(" · ")} · `;
+    let phraseMetrics = measurePhrase(basePhrase);
+
+    // Precompute ridge geometry & speeds
+    // Speed increased by 50% and then another 50% (2.25x faster than original)
+    const ridges = [];
+    for (let i = 0; i < ridgeCount; i++) {
+      const rx = 56 + i * (isSmallScreen ? 40 : 34);
+      const ry = 54 + i * (isSmallScreen ? 41 : 33.5);
+      const lean = Math.sin(i * 0.45) * 6;
+      const lut = buildArchLUT(rx, ry, lean);
+      const dir = i % 2 === 0 ? -1 : 1;
+      // Original drift: 95px over (18 + (idx % 5)*3.5)s => 2.25x faster speed
+      const origDuration = 18 + (i % 5) * 3.5;
+      const pxPerSec = ((isSmallScreen ? 75 : 120) / origDuration) * 2.25;
+
+      ridges.push({
         index: i,
-        length,
-        baseOffset: startOffset,
-        textEl,
-        textPathEl,
-        guideEl,
-        points,
+        lut,
         isAccent: accentIndices.has(i),
+        dir,
+        speed: pxPerSec,
+        offset: ((i * 37) % 500),
+        glow: 0,
+        targetGlow: 0,
+        startDelay: i * 0.048,
       });
     }
 
-    return ridgeData;
-  }
+    // HiDPI sizing
+    let scaleX = 1;
+    let scaleY = 1;
+    function resize() {
+      const rect = stage.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      scaleX = canvas.width / VW;
+      scaleY = canvas.height / VH;
+    }
+    resize();
 
-  /* ------------------------------------------------------------------------
-     2. Cursor Proximity Glow on Fingerprint Ridges
-     ------------------------------------------------------------------------ */
-  function initFingerprintHover(ridgeData) {
-    if (!canHover || prefersReducedMotion || !ridgeData.length) return;
-    const svg = document.getElementById("fingerprint-svg");
-    const stage = svg ? svg.closest(".fingerprint-stage") : null;
-    if (!svg || !stage) return;
+    // Pointer tracking for smooth orange proximity glow (desktop only)
+    let pointerActive = false;
+    let pointerX = -9999;
+    let pointerY = -9999;
+    const glowRadius = 110;
 
-    let rafId = null;
-    let pointerX = 0;
-    let pointerY = 0;
-    const radius = 105;
+    if (canHover && !prefersReducedMotion) {
+      stage.addEventListener(
+        "pointermove",
+        (e) => {
+          const rect = stage.getBoundingClientRect();
+          pointerX = ((e.clientX - rect.left) / rect.width) * VW;
+          pointerY = ((e.clientY - rect.top) / rect.height) * VH;
+          pointerActive = true;
+        },
+        { passive: true }
+      );
 
-    function updateGlow() {
-      rafId = null;
-      for (let i = 0; i < ridgeData.length; i++) {
-        const ridge = ridgeData[i];
-        let minDist = Infinity;
-        for (let p = 0; p < ridge.points.length; p++) {
-          const dx = ridge.points[p].x - pointerX;
-          const dy = ridge.points[p].y - pointerY;
-          const dist = Math.hypot(dx, dy);
-          if (dist < minDist) minDist = dist;
+      stage.addEventListener(
+        "pointerleave",
+        () => {
+          pointerActive = false;
+        },
+        { passive: true }
+      );
+    }
+
+    // Draw a single frame
+    let elapsed = 0;
+    function draw(dt, animate) {
+      ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+      ctx.clearRect(0, 0, VW, VH);
+
+      ctx.font = fontSpec;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const pLen = phraseMetrics.total;
+      const chars = phraseMetrics.chars;
+      const advances = phraseMetrics.advances;
+      const nChars = chars.length;
+
+      for (let r = 0; r < ridges.length; r++) {
+        const ridge = ridges[r];
+        const lut = ridge.lut;
+
+        // Centre-outward entrance animation
+        let alpha = 1;
+        let revealScale = 1;
+        if (!prefersReducedMotion && animate) {
+          const t = Math.max(0, Math.min(1, (elapsed - ridge.startDelay) / 0.85));
+          // Ease out cubic
+          const eased = 1 - Math.pow(1 - t, 3);
+          alpha = eased;
+          revealScale = 0.93 + 0.07 * eased;
         }
-        const active = minDist < radius;
-        ridge.textEl.classList.toggle("is-glow", active);
-        ridge.guideEl.classList.toggle("is-glow", active);
+        if (alpha <= 0.004) continue;
+
+        // Hover glow proximity interpolation (no expensive CPU filters!)
+        if (pointerActive && canHover && !prefersReducedMotion) {
+          let minDist = Infinity;
+          const pts = lut.hitPoints;
+          for (let p = 0; p < pts.length; p++) {
+            const d = Math.hypot(pts[p].x - pointerX, pts[p].y - pointerY);
+            if (d < minDist) minDist = d;
+          }
+          ridge.targetGlow = minDist < glowRadius ? 1 : 0;
+        } else {
+          ridge.targetGlow = 0;
+        }
+        ridge.glow += (ridge.targetGlow - ridge.glow) * Math.min(1, dt * 10);
+
+        // Continuous seamless drift
+        if (animate && !prefersReducedMotion) {
+          ridge.offset = (ridge.offset + ridge.dir * ridge.speed * dt) % pLen;
+          if (ridge.offset < 0) ridge.offset += pLen;
+        }
+
+        ctx.save();
+        if (revealScale !== 1) {
+          ctx.translate(cx, baseY);
+          ctx.scale(revealScale, revealScale);
+          ctx.translate(-cx, -baseY);
+        }
+
+        // Subtle guide curve beneath words
+        const g = ridge.glow;
+        ctx.beginPath();
+        ctx.moveTo(lut.seg1.x0, lut.seg1.y0);
+        ctx.bezierCurveTo(
+          lut.seg1.x1,
+          lut.seg1.y1,
+          lut.seg1.x2,
+          lut.seg1.y2,
+          lut.seg1.x3,
+          lut.seg1.y3
+        );
+        ctx.bezierCurveTo(
+          lut.seg2.x1,
+          lut.seg2.y1,
+          lut.seg2.x2,
+          lut.seg2.y2,
+          lut.seg2.x3,
+          lut.seg2.y3
+        );
+        ctx.lineWidth = g > 0.1 ? 1 + g * 1.1 : 1;
+        if (g > 0.05) {
+          ctx.strokeStyle = `rgba(255, 90, 31, ${(0.22 + 0.42 * g) * alpha})`;
+        } else if (ridge.isAccent) {
+          ctx.strokeStyle = `rgba(255, 90, 31, ${0.22 * alpha})`;
+        } else {
+          ctx.strokeStyle = `rgba(255, 255, 255, ${0.08 * alpha})`;
+        }
+        ctx.stroke();
+
+        // Determine crisp text fill color (smooth blend from white to orange on hover)
+        const orangeMix = ridge.isAccent ? 1 : g;
+        const cr = 255;
+        const cg = Math.round(255 + (90 - 255) * orangeMix);
+        const cb = Math.round(255 + (31 - 255) * orangeMix);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
+
+        // Walk the arch drawing repeating phrase characters
+        let dist = -ridge.offset;
+        let charIdx = 0;
+        // Skip forward to first visible char without negative modulo issues
+        while (dist + advances[charIdx] < 0) {
+          dist += advances[charIdx];
+          charIdx = (charIdx + 1) % nChars;
+        }
+
+        const totalLen = lut.totalLen;
+        while (dist < totalLen) {
+          const adv = advances[charIdx];
+          const mid = dist + adv * 0.5;
+          if (mid >= 0 && mid <= totalLen) {
+            const pt = sampleArch(lut, mid);
+            // Skip characters completely below the visible canvas edge
+            if (pt.y <= VH + fontSize) {
+              ctx.save();
+              ctx.translate(pt.x, pt.y);
+              ctx.rotate(pt.angle);
+              if (g > 0.18) {
+                // Lightweight luminous orange halo without GPU-killing shadowBlur
+                ctx.lineWidth = 3.2 * g;
+                ctx.strokeStyle = `rgba(255, 110, 50, ${0.32 * g})`;
+                ctx.strokeText(chars[charIdx], 0, 0);
+              }
+              ctx.fillText(chars[charIdx], 0, 0);
+              ctx.restore();
+            }
+          }
+          dist += adv;
+          charIdx = (charIdx + 1) % nChars;
+        }
+
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Animation loop control (pauses off-screen or when tab is hidden)
+    let rafId = null;
+    let lastTime = 0;
+    let inView = true;
+    let pageVisible = !document.hidden;
+
+    function tick(now) {
+      if (!inView || !pageVisible) {
+        rafId = null;
+        return;
+      }
+      if (!lastTime) lastTime = now;
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      elapsed += dt;
+      draw(dt, true);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function startLoop() {
+      if (prefersReducedMotion) {
+        draw(0, false);
+        return;
+      }
+      if (!rafId && inView && pageVisible) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(tick);
       }
     }
 
-    function clearGlow() {
-      for (let i = 0; i < ridgeData.length; i++) {
-        ridgeData[i].textEl.classList.remove("is-glow");
-        ridgeData[i].guideEl.classList.remove("is-glow");
-      }
-    }
-
-    stage.addEventListener("pointermove", (e) => {
-      const pt = svg.createSVGPoint();
-      pt.x = e.clientX;
-      pt.y = e.clientY;
-      const ctm = svg.getScreenCTM();
-      if (!ctm) return;
-      const local = pt.matrixTransform(ctm.inverse());
-      pointerX = local.x;
-      pointerY = local.y;
-      if (!rafId) rafId = requestAnimationFrame(updateGlow);
-    });
-
-    stage.addEventListener("pointerleave", () => {
+    function stopLoop() {
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
-      clearGlow();
+    }
+
+    // Pause when scrolled out of view
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          inView = entries[0].isIntersecting;
+          if (inView) startLoop();
+          else stopLoop();
+        },
+        { threshold: 0 }
+      );
+      io.observe(stage);
+    }
+
+    // Pause when tab hidden
+    document.addEventListener("visibilitychange", () => {
+      pageVisible = !document.hidden;
+      if (pageVisible) startLoop();
+      else stopLoop();
     });
+
+    // Resize smoothly
+    let resizeRaf = null;
+    window.addEventListener(
+      "resize",
+      () => {
+        if (resizeRaf) return;
+        resizeRaf = requestAnimationFrame(() => {
+          resizeRaf = null;
+          resize();
+          if (prefersReducedMotion || !inView) draw(0, false);
+        });
+      },
+      { passive: true }
+    );
+
+    // Re-measure once DM Sans webfont finishes loading for crisp kerning
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        charWidths.clear();
+        phraseMetrics = measurePhrase(basePhrase);
+        if (prefersReducedMotion) draw(0, false);
+      });
+    }
+
+    startLoop();
   }
 
   /* ------------------------------------------------------------------------
-     3. Interactive Report Colour Bands (Expand on Hover or Tap/Click)
+     2. Interactive Report Colour Bands (Expand on Hover or Tap/Click)
      ------------------------------------------------------------------------ */
   function initReportBands() {
     const bands = Array.from(document.querySelectorAll(".report-band"));
@@ -209,14 +491,12 @@
     }
 
     bands.forEach((band) => {
-      // Tap / Click toggles expansion
       band.addEventListener("click", () => {
         const next = !band.classList.contains("is-expanded");
         band.dataset.pinned = next ? "true" : "false";
         setExpanded(band, next);
       });
 
-      // Keyboard accessibility
       band.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -226,7 +506,6 @@
         }
       });
 
-      // Hover preview on desktop pointer devices
       if (canHover) {
         band.addEventListener("mouseenter", () => {
           setExpanded(band, true);
@@ -241,7 +520,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Sticky Header, Mobile Menu & Active Nav Links
+     3. Sticky Header, Mobile Menu & Active Nav Links
      ------------------------------------------------------------------------ */
   function initNavigation() {
     const header = document.querySelector(".site-header");
@@ -306,7 +585,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. Booking Modal
+     4. Booking Modal
      ------------------------------------------------------------------------ */
   function initModal() {
     const modal = document.getElementById("booking-modal");
@@ -367,9 +646,8 @@
   /* ------------------------------------------------------------------------
      5. GSAP + ScrollTrigger Choreography
      ------------------------------------------------------------------------ */
-  function initAnimations(ridgeData) {
+  function initAnimations() {
     if (prefersReducedMotion || typeof window.gsap === "undefined") {
-      // Ensure everything is immediately visible if reduced motion or offline
       document.querySelectorAll(".step-item").forEach((el) => {
         el.classList.add("is-active");
       });
@@ -380,7 +658,7 @@
     const ScrollTrigger = window.ScrollTrigger;
     if (ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
-    // 5a. Hero headline lines rise into view once
+    // Hero headline lines rise into view once
     const heroLines = document.querySelectorAll(".hero-title .line-inner");
     gsap.from(heroLines, {
       yPercent: 112,
@@ -401,57 +679,9 @@
       clearProps: "transform,opacity",
     });
 
-    // 5b. Fingerprint ridges draw in from the centre outward on load, then drift
-    if (ridgeData.length) {
-      const texts = ridgeData.map((r) => r.textEl);
-      const guides = ridgeData.map((r) => r.guideEl);
-
-      gsap.set([texts, guides], {
-        opacity: 0,
-        scale: 0.92,
-        transformOrigin: "50% 100%",
-      });
-
-      gsap.to(guides, {
-        opacity: 1,
-        scale: 1,
-        duration: 0.9,
-        ease: "power3.out",
-        stagger: isSmallScreen ? 0.045 : 0.04,
-        delay: 0.2,
-      });
-
-      gsap.to(texts, {
-        opacity: 1,
-        scale: 1,
-        duration: 1.0,
-        ease: "power3.out",
-        stagger: isSmallScreen ? 0.055 : 0.05,
-        delay: 0.26,
-        onComplete: () => {
-          // Gentle continuous drift along each textPath
-          ridgeData.forEach((ridge, idx) => {
-            const dir = idx % 2 === 0 ? -1 : 1;
-            const driftDistance = isSmallScreen ? 60 : 95;
-            const duration = 18 + (idx % 5) * 3.5;
-
-            gsap.to(ridge.textPathEl, {
-              attr: {
-                startOffset: `${ridge.baseOffset + dir * driftDistance}px`,
-              },
-              duration,
-              ease: "none",
-              repeat: -1,
-              yoyo: true,
-            });
-          });
-        },
-      });
-    }
-
     if (!ScrollTrigger) return;
 
-    // 5c. Section headline lines rise into view once
+    // Section headline lines rise into view once
     document.querySelectorAll(".reveal-heading").forEach((heading) => {
       const lines = heading.querySelectorAll(".line-inner");
       if (!lines.length) return;
@@ -470,7 +700,7 @@
       });
     });
 
-    // 5d. Three steps highlight in turn as you scroll, with connecting line filling
+    // Three steps highlight in turn as you scroll, with connecting line filling
     const stepsList = document.getElementById("steps-list");
     const stepsFill = document.getElementById("steps-track-fill");
     const stepItems = Array.from(document.querySelectorAll(".step-item"));
@@ -495,7 +725,7 @@
       });
     }
 
-    // 5e. Gentle scroll parallax on artwork (lighter on phones)
+    // Gentle scroll parallax on artwork (lighter on phones)
     const parallaxOffset = isSmallScreen ? 14 : 32;
 
     const wombImg = document.querySelector('[data-parallax="womb"]');
@@ -540,11 +770,10 @@
      ------------------------------------------------------------------------ */
   function init() {
     initNavigation();
-    const ridgeData = buildFingerprint();
-    initFingerprintHover(ridgeData);
+    initFingerprintCanvas();
     initReportBands();
     initModal();
-    initAnimations(ridgeData);
+    initAnimations();
   }
 
   if (document.readyState === "loading") {
