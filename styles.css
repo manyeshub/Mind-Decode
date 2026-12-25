@@ -902,10 +902,14 @@ footer[id] {
    8. Orange footer panel (48px rounded)
    ========================================================================== */
 .footer-wrap {
+  position: relative;
+  z-index: 2;
   padding-block: clamp(32px, 4.5vw, 56px);
+  overflow-x: clip;
 }
 
 .footer-panel {
+  position: relative;
   background-color: var(--orange);
   color: var(--white);
   border-radius: var(--radius-panel);
@@ -913,6 +917,7 @@ footer[id] {
   display: flex;
   flex-direction: column;
   gap: clamp(36px, 5vw, 60px);
+  transform-origin: center bottom;
 }
 
 .footer-main {

@@ -480,6 +480,53 @@
         }
       );
     }
+
+    // Editorial "come over" reveal for the orange footer panel
+    const footerWrap = document.querySelector(".footer-wrap");
+    const footerPanel = document.querySelector(".footer-panel");
+    if (footerWrap && footerPanel) {
+      gsap.fromTo(
+        footerPanel,
+        {
+          yPercent: isSmallScreen ? 10 : 18,
+          scale: isSmallScreen ? 0.97 : 0.94,
+        },
+        {
+          yPercent: 0,
+          scale: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: footerWrap,
+            start: "top bottom",
+            end: isSmallScreen ? "top 45%" : "top 28%",
+            scrub: true,
+          },
+        }
+      );
+
+      gsap.from(
+        [
+          ".footer-eyebrow",
+          ".footer-lead",
+          ".footer-cta-row",
+          ".footer-logo-badge",
+          ".footer-bottom",
+        ],
+        {
+          y: isSmallScreen ? 16 : 26,
+          opacity: 0,
+          duration: 0.75,
+          ease: "power3.out",
+          stagger: 0.08,
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: footerPanel,
+            start: "top 80%",
+            once: true,
+          },
+        }
+      );
+    }
   }
 
   /* ------------------------------------------------------------------------
