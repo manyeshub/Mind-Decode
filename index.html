@@ -34,7 +34,7 @@
       rel="stylesheet"
     />
   </noscript>
-  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="stylesheet" href="styles.css?v=15" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -128,17 +128,27 @@
     <section class="section moments-section" id="moments" aria-labelledby="moments-title">
       <div class="container moments-grid">
         <div class="moments-media">
-          <div class="arch-frame">
-            <img
-              src="assets/womb-artwork.jpg"
-              alt="Illustration showing the brain connected through neural pathways to the hand and fingerprints"
-              width="946"
-              height="1600"
-              class="parallax-img womb-img"
-              data-parallax="womb"
-              loading="lazy"
-              decoding="async"
-            />
+          <div class="arch-frame arch-morph" id="arch-morph">
+            <canvas
+              id="brain-print-canvas"
+              class="morph-canvas"
+              width="600"
+              height="750"
+              role="img"
+              aria-label="Interactive particle illustration morphing between a brain and a fingerprint"
+            ></canvas>
+            <div class="morph-hud-top" aria-hidden="true">
+              <span class="morph-badge" id="morph-badge">
+                <span class="morph-dot" id="morph-dot"></span>
+                <span class="morph-label" id="morph-label">Brain</span>
+              </span>
+            </div>
+            <div class="morph-hud-bottom" aria-hidden="true">
+              <span class="morph-hint">Tap to morph · Hover to ripple</span>
+              <div class="morph-bar">
+                <span class="morph-bar-fill" id="morph-bar-fill"></span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -777,6 +787,6 @@
   <!-- GSAP & ScrollTrigger -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="script.js?v=12" defer></script>
+  <script src="script.js?v=13" defer></script>
 </body>
 </html>

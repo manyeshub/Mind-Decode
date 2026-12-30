@@ -556,21 +556,106 @@ footer[id] {
 }
 
 .arch-frame {
+  position: relative;
   width: min(100%, 440px);
-  aspect-ratio: 4 / 4.75;
+  aspect-ratio: 4 / 5;
   border-radius: 999px 999px 28px 28px;
   overflow: hidden;
   background-color: var(--dark);
-  box-shadow: 0 30px 60px -30px rgba(7, 16, 47, 0.35);
+  border: 1.5px solid rgba(23, 54, 209, 0.28);
+  box-shadow:
+    0 34px 70px -28px rgba(11, 27, 107, 0.48),
+    0 0 0 6px rgba(23, 54, 209, 0.06);
+  cursor: pointer;
 }
 
-.womb-img {
+.morph-canvas {
+  display: block;
   width: 100%;
-  height: 112%;
-  object-fit: cover;
-  object-position: center 42%;
-  transform-origin: center center;
-  will-change: transform;
+  height: 100%;
+  background-color: #050b22;
+}
+
+.morph-hud-top {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.morph-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(7, 16, 47, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--white);
+}
+
+.morph-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #4f8dff;
+  box-shadow: 0 0 10px rgba(79, 141, 255, 0.9);
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.morph-dot.is-orange {
+  background-color: var(--orange);
+  box-shadow: 0 0 12px rgba(255, 90, 31, 0.95);
+}
+
+.morph-dot.is-lime {
+  background-color: var(--lime);
+  box-shadow: 0 0 12px rgba(185, 243, 90, 0.95);
+}
+
+.morph-hud-bottom {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.morph-hint {
+  font-size: 0.74rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.morph-bar {
+  width: 100%;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.morph-bar-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #4f8dff 0%, var(--orange) 52%, var(--lime) 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
 }
 
 .moments-copy .section-title {

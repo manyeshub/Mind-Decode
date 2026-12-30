@@ -177,6 +177,316 @@
   }
 
   /* ------------------------------------------------------------------------
+     1b. Interactive Brain ↔ Fingerprint Particle Morph (Theme-matched, 60fps)
+     ------------------------------------------------------------------------ */
+  function initBrainPrintMorph() {
+    const canvas = document.getElementById("brain-print-canvas");
+    const frame = document.getElementById("arch-morph");
+    if (!canvas || !frame) return;
+
+    const g = canvas.getContext("2d", { alpha: false });
+    if (!g) return;
+
+    const labelEl = document.getElementById("morph-label");
+    const dotEl = document.getElementById("morph-dot");
+    const barFill = document.getElementById("morph-bar-fill");
+
+    const W = 600;
+    const H = 750;
+    const N = isSmallScreen ? 1800 : 3200;
+    const R = Math.random;
+
+    function buildBrain() {
+      const o = document.createElement("canvas");
+      o.width = W;
+      o.height = H;
+      const x = o.getContext("2d");
+      const lobes = [
+        [100, 190, 500, 480],
+        [90, 260, 300, 470],
+        [300, 240, 520, 450],
+        [170, 380, 360, 520],
+        [370, 420, 480, 520],
+      ];
+      for (let i = 0; i < lobes.length; i++) {
+        const [a, b, w, h] = lobes[i];
+        x.beginPath();
+        x.ellipse((a + w) / 2, (b + h) / 2, (w - a) / 2, (h - b) / 2, 0, 0, Math.PI * 2);
+        x.fill();
+      }
+      x.beginPath();
+      x.moveTo(300, 480);
+      x.lineTo(350, 480);
+      x.lineTo(375, 590);
+      x.lineTo(335, 595);
+      x.fill();
+
+      const d = x.getImageData(0, 0, W, H).data;
+      const on = (i, j) => d[(j * W + i) * 4 + 3] > 128;
+      const p = [];
+      let guard = 0;
+      while (p.length < N && guard < 250000) {
+        guard++;
+        const i = 8 + ((R() * 584) | 0);
+        const j = 8 + ((R() * 734) | 0);
+        if (!on(i, j)) continue;
+        const f =
+          Math.sin(i / 17 + 2.4 * Math.sin(j / 29)) +
+          Math.sin(j / 15 + 2.4 * Math.sin(i / 33));
+        const edge = !(on(i - 4, j) && on(i + 4, j) && on(i, j - 4) && on(i, j + 4));
+        if (edge || Math.abs(f) < 0.14) p.push([i, j]);
+      }
+      return p;
+    }
+
+    function buildPrint() {
+      const p = [];
+      let guard = 0;
+      while (p.length < N && guard < 200000) {
+        guard++;
+        const k = 1 + ((R() * 17) | 0);
+        const t = R() * Math.PI * 2;
+        const r = k * 13;
+        const x = 300 + r * Math.cos(t) * (1 + 0.05 * Math.sin(3 * t)) + 18 * Math.sin(k / 3);
+        const y = 375 + r * 1.3 * Math.sin(t) - k * 3;
+        const ex = (x - 300) / 190;
+        const ey = (y - 360) / 260;
+        if (ex * ex + ey * ey < 1 && Math.sin(t * 3 + k * 2) < 0.96) {
+          p.push([x, y]);
+        }
+      }
+      return p;
+    }
+
+    const sortByY = (a) =>
+      a
+        .map((v) => [v, v[1] + R() * 60])
+        .sort((x, y) => x[1] - y[1])
+        .map((v) => v[0]);
+
+    const rawA = sortByY(buildBrain());
+    const rawB = sortByY(buildPrint());
+    const count = Math.min(rawA.length, rawB.length);
+
+    // Typed arrays for zero-GC 60fps loop
+    const ax = new Float32Array(count);
+    const ay = new Float32Array(count);
+    const bx = new Float32Array(count);
+    const by = new Float32Array(count);
+    const px = new Float32Array(count);
+    const py = new Float32Array(count);
+    const delay = new Float32Array(count);
+    const size = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      ax[i] = rawA[i][0];
+      ay[i] = rawA[i][1];
+      bx[i] = rawB[i][0];
+      by[i] = rawB[i][1];
+      px[i] = ax[i];
+      py[i] = ay[i];
+      const d = R();
+      delay[i] = d;
+      size[i] = d > 0.965 ? 3.2 : 1.9;
+    }
+
+    let mx = -999;
+    let my = -999;
+    let phaseBoost = 0;
+
+    if (canHover && !prefersReducedMotion) {
+      frame.addEventListener(
+        "pointermove",
+        (e) => {
+          const r = canvas.getBoundingClientRect();
+          mx = ((e.clientX - r.left) * W) / r.width;
+          my = ((e.clientY - r.top) * H) / r.height;
+        },
+        { passive: true }
+      );
+      frame.addEventListener(
+        "pointerleave",
+        () => {
+          mx = -999;
+          my = -999;
+        },
+        { passive: true }
+      );
+    }
+
+    // Tap / click toggles morph smoothly between Brain and Fingerprint
+    if (!prefersReducedMotion) {
+      frame.addEventListener("click", () => {
+        phaseBoost += 5000;
+      });
+    }
+
+    let rafId = null;
+    let inView = true;
+    let lastState = "";
+    const rad = 84;
+    const radSq = rad * rad;
+
+    function updateHUD(m, progress) {
+      if (barFill) {
+        barFill.style.transform = `scaleX(${progress.toFixed(3)})`;
+      }
+      const state = m < 0.12 ? "brain" : m > 0.88 ? "print" : "morph";
+      if (state === lastState) return;
+      lastState = state;
+      if (labelEl) {
+        labelEl.textContent =
+          state === "brain" ? "Brain" : state === "print" ? "Fingerprint" : "Connecting";
+      }
+      if (dotEl) {
+        dotEl.classList.toggle("is-orange", state === "morph");
+        dotEl.classList.toggle("is-lime", state === "print");
+      }
+    }
+
+    function draw(ms) {
+      const now = ms + phaseBoost;
+      const t = prefersReducedMotion ? 0 : (now / 1000) % 10;
+      const m =
+        t < 2.5
+          ? 0
+          : t < 5
+          ? (t - 2.5) / 2.5
+          : t < 7.5
+          ? 1
+          : 1 - (t - 7.5) / 2.5;
+
+      updateHUD(m, t / 10);
+
+      // Clean dark Navy/Obsidian trail matching --dark (#050B22)
+      g.globalCompositeOperation = "source-over";
+      g.fillStyle = prefersReducedMotion ? "#050b22" : "rgba(5,11,34,0.34)";
+      g.fillRect(0, 0, W, H);
+
+      g.globalCompositeOperation = "lighter";
+
+      // Ambient palette-matched radial glow
+      const h = g.createRadialGradient(300, 360, 0, 300, 360, 330);
+      h.addColorStop(
+        0,
+        m > 0.5 ? "rgba(255,90,31,0.055)" : "rgba(23,54,209,0.085)"
+      );
+      h.addColorStop(1, "transparent");
+      g.fillStyle = h;
+      g.fillRect(0, 0, W, H);
+
+      const timePhase = now / 900;
+      const pulseTime = now / 220;
+
+      for (let i = 0; i < count; i++) {
+        const di = delay[i];
+        let u = m * 1.4 - di * 0.4;
+        if (u < 0) u = 0;
+        else if (u > 1) u = 1;
+        u = u * u * (3 - 2 * u);
+
+        const s = Math.sin(Math.PI * u);
+        const a = s * 4 + di * 6.3 + timePhase;
+        const swirl = s * 116;
+
+        let x = ax[i] + (bx[i] - ax[i]) * u + Math.cos(a) * swirl;
+        let y = ay[i] + (by[i] - ay[i]) * u + Math.sin(a) * swirl;
+
+        const dx = x - mx;
+        const dy = y - my;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < radSq && dSq > 0.01) {
+          const q = Math.sqrt(dSq);
+          const push = ((rad - q) * 0.72) / q;
+          x += dx * push;
+          y += dy * push;
+        }
+
+        const nx = px[i] + (x - px[i]) * 0.25;
+        const ny = py[i] + (y - py[i]) * 0.25;
+        px[i] = nx;
+        py[i] = ny;
+
+        const cx = nx - 300;
+        const cy = ny - 360;
+        const pulse = Math.sin(Math.sqrt(cx * cx + cy * cy) / 22 - pulseTime) > 0.86;
+
+        // MindDecode palette: cobalt (#4f8dff) -> orange (#ff5a1f) -> lime/cyan/white
+        if (s > 0.22) {
+          g.fillStyle = di > 0.45 ? "#ff5a1f" : di > 0.2 ? "#ff9a3d" : "#b9f35a";
+        } else if (pulse) {
+          g.fillStyle = "#ffffff";
+        } else if (u > 0.5) {
+          g.fillStyle = di > 0.84 ? "#b9f35a" : "#3fd8ff";
+        } else {
+          g.fillStyle = di > 0.9 ? "#b9f35a" : "#4f8dff";
+        }
+
+        const z = pulse ? 2.9 : size[i];
+        g.fillRect(nx - z * 0.5, ny - z * 0.5, z, z);
+      }
+
+      // Crisp biometric scan beam in Fingerprint phase
+      if (m > 0.95) {
+        const scanP = Math.min(1, Math.max(0, (t - 5) / 2.5));
+        const sy = 105 + scanP * 510;
+        const beam = g.createLinearGradient(0, sy - 64, 0, sy);
+        beam.addColorStop(0, "transparent");
+        beam.addColorStop(0.75, "rgba(185,243,90,0.16)");
+        beam.addColorStop(1, "rgba(255,90,31,0.42)");
+        g.fillStyle = beam;
+        g.fillRect(88, sy - 64, 424, 64);
+
+        g.fillStyle = "rgba(255,140,80,0.75)";
+        g.fillRect(88, sy - 1.5, 424, 2);
+      }
+
+      if (!prefersReducedMotion && inView && !document.hidden) {
+        rafId = requestAnimationFrame(draw);
+      } else {
+        rafId = null;
+      }
+    }
+
+    function start() {
+      if (prefersReducedMotion) {
+        draw(0);
+        return;
+      }
+      if (!rafId && inView && !document.hidden) {
+        rafId = requestAnimationFrame(draw);
+      }
+    }
+
+    function stop() {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          inView = entries[0].isIntersecting;
+          if (inView) start();
+          else stop();
+        },
+        { threshold: 0.05 }
+      );
+      io.observe(frame);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop();
+      else start();
+    });
+
+    // Draw initial crisp frame immediately
+    draw(0);
+  }
+
+  /* ------------------------------------------------------------------------
      2. Interactive Report Colour Bands (Expand on Hover or Tap/Click)
      ------------------------------------------------------------------------ */
   function initReportBands() {
@@ -701,6 +1011,7 @@
   function init() {
     initNavigation();
     initFingerprint();
+    initBrainPrintMorph();
     initReportBands();
     initTestimonials();
     initModal();
