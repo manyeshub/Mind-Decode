@@ -18,7 +18,7 @@
     href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Outfit:wght@700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -44,6 +44,7 @@
           <li><a href="#report">The report</a></li>
           <li><a href="#origins">Before birth</a></li>
           <li><a href="#reading">Reading</a></li>
+          <li><a href="#testimonials">Reviews</a></li>
         </ul>
       </nav>
 
@@ -70,6 +71,7 @@
           <li><a href="#report">The report</a></li>
           <li><a href="#origins">Before birth</a></li>
           <li><a href="#reading">Further reading</a></li>
+          <li><a href="#testimonials">Reviews</a></li>
           <li><a href="#contact" class="mobile-cta">Book a session</a></li>
         </ul>
       </nav>
@@ -511,6 +513,128 @@
       </div>
     </section>
 
+    <!-- 6b. Testimonials (one-by-one animated showcase) -->
+    <!-- NOTE: Replace these sample family reviews with your verified client testimonials -->
+    <section class="panel-wrap testimonials-wrap" id="testimonials" aria-labelledby="testimonials-title">
+      <div class="testimonials-panel">
+        <div class="testimonials-top">
+          <div class="testimonials-heading-group">
+            <p class="testimonials-eyebrow">Stories from families</p>
+            <h2 id="testimonials-title" class="section-title section-title-light reveal-heading">
+              <span class="line-mask"><span class="line-inner">What parents say</span></span>
+            </h2>
+          </div>
+
+          <div class="testimonials-controls">
+            <span class="testimonials-counter" id="testimonial-counter" aria-live="off">01 / 04</span>
+            <div class="testimonials-btns">
+              <button
+                type="button"
+                class="t-btn"
+                id="testimonial-prev"
+                aria-label="Previous review"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 12H5" />
+                  <path d="m12 19-7-7 7-7" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="t-btn"
+                id="testimonial-next"
+                aria-label="Next review"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="testimonials-stage"
+          id="testimonials-stage"
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Family testimonials"
+        >
+          <span class="t-quote-mark" aria-hidden="true">“</span>
+
+          <div class="t-slides" id="t-slides" aria-live="polite">
+            <article class="t-slide is-active" data-index="0">
+              <blockquote class="t-quote">
+                The session gave us a fresh, encouraging way to talk with our son about how he enjoys learning. Walking through the report together felt calm, thoughtful and genuinely personal.
+              </blockquote>
+              <footer class="t-author">
+                <span class="t-avatar t-avatar-lime" aria-hidden="true">PS</span>
+                <div class="t-author-meta">
+                  <strong class="t-name">Priya &amp; Rohan Sharma</strong>
+                  <span class="t-role">Parents · Sample review</span>
+                </div>
+              </footer>
+            </article>
+
+            <article class="t-slide" data-index="1" aria-hidden="true">
+              <blockquote class="t-quote">
+                What stood out most was the guided conversation afterwards. Instead of handing us pages and leaving, they helped us connect the insights with what we notice every day at home and school.
+              </blockquote>
+              <footer class="t-author">
+                <span class="t-avatar t-avatar-orange" aria-hidden="true">AK</span>
+                <div class="t-author-meta">
+                  <strong class="t-name">Ananya Kulkarni</strong>
+                  <span class="t-role">Mother of a 9-year-old · Sample review</span>
+                </div>
+              </footer>
+            </article>
+
+            <article class="t-slide" data-index="2" aria-hidden="true">
+              <blockquote class="t-quote">
+                The report was beautifully structured and easy to understand. We came away with clearer ideas for supporting our daughter’s curiosity without putting pressure on her choices.
+              </blockquote>
+              <footer class="t-author">
+                <span class="t-avatar t-avatar-white" aria-hidden="true">VD</span>
+                <div class="t-author-meta">
+                  <strong class="t-name">Vikram Deshmukh</strong>
+                  <span class="t-role">Parent · Sample review</span>
+                </div>
+              </footer>
+            </article>
+
+            <article class="t-slide" data-index="3" aria-hidden="true">
+              <blockquote class="t-quote">
+                From the digital capture to sitting down to read our Mind Decode report, every step felt clear and welcoming. It sparked conversations we had been wanting to have as a family for months.
+              </blockquote>
+              <footer class="t-author">
+                <span class="t-avatar t-avatar-lime" aria-hidden="true">MN</span>
+                <div class="t-author-meta">
+                  <strong class="t-name">Meera Nair</strong>
+                  <span class="t-role">Parent &amp; educator · Sample review</span>
+                </div>
+              </footer>
+            </article>
+          </div>
+        </div>
+
+        <div class="t-dots" id="t-dots" role="tablist" aria-label="Choose a review">
+          <button type="button" class="t-dot is-active" role="tab" aria-selected="true" aria-label="Show review 1" data-dot="0">
+            <span class="t-dot-fill"></span>
+          </button>
+          <button type="button" class="t-dot" role="tab" aria-selected="false" aria-label="Show review 2" data-dot="1">
+            <span class="t-dot-fill"></span>
+          </button>
+          <button type="button" class="t-dot" role="tab" aria-selected="false" aria-label="Show review 3" data-dot="2">
+            <span class="t-dot-fill"></span>
+          </button>
+          <button type="button" class="t-dot" role="tab" aria-selected="false" aria-label="Show review 4" data-dot="3">
+            <span class="t-dot-fill"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- 7. Encouraging family note -->
     <section class="good-to-know" aria-label="Our approach">
       <div class="container">
@@ -563,6 +687,7 @@
           <a href="#report">What’s in your report</a>
           <a href="#origins">It begins before birth</a>
           <a href="#reading">Further reading</a>
+          <a href="#testimonials">Reviews</a>
         </nav>
 
         <div class="footer-meta">
@@ -636,6 +761,6 @@
   <!-- GSAP & ScrollTrigger -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="script.js?v=10" defer></script>
+  <script src="script.js?v=11" defer></script>
 </body>
 </html>

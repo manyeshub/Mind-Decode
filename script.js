@@ -298,7 +298,157 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Booking Modal
+     4. Testimonials Carousel (One-by-one animated reviews)
+     ------------------------------------------------------------------------ */
+  function initTestimonials() {
+    const panel = document.querySelector(".testimonials-panel");
+    const stage = document.getElementById("testimonials-stage");
+    const slides = Array.from(document.querySelectorAll(".t-slide"));
+    const dots = Array.from(document.querySelectorAll(".t-dot"));
+    const prevBtn = document.getElementById("testimonial-prev");
+    const nextBtn = document.getElementById("testimonial-next");
+    const counter = document.getElementById("testimonial-counter");
+    if (!panel || !slides.length) return;
+
+    const total = slides.length;
+    const AUTO_MS = 6000;
+    let current = 0;
+    let timer = null;
+    let isPaused = false;
+    let inView = true;
+
+    function pad(n) {
+      return n < 10 ? `0${n}` : String(n);
+    }
+
+    function restartProgressDot(idx) {
+      dots.forEach((dot, i) => {
+        const active = i === idx;
+        dot.classList.remove("is-active");
+        dot.setAttribute("aria-selected", active ? "true" : "false");
+        if (active) {
+          // Force reflow once on click/transition to restart the 6s bar cleanly
+          void dot.offsetWidth;
+          dot.classList.add("is-active");
+        }
+      });
+    }
+
+    function goTo(nextIdx, direction) {
+      const target = (nextIdx + total) % total;
+      if (target === current) return;
+
+      const prevSlide = slides[current];
+      const nextSlide = slides[target];
+      const dir = direction || (nextIdx > current ? 1 : -1);
+
+      prevSlide.classList.remove("is-active", "is-exit-left", "is-exit-right");
+      prevSlide.classList.add(dir > 0 ? "is-exit-left" : "is-exit-right");
+      prevSlide.setAttribute("aria-hidden", "true");
+
+      // Position incoming slide on the opposite edge before activating
+      nextSlide.classList.remove("is-active", "is-exit-left", "is-exit-right");
+      nextSlide.classList.add(dir > 0 ? "is-exit-right" : "is-exit-left");
+      void nextSlide.offsetWidth;
+      nextSlide.classList.remove("is-exit-left", "is-exit-right");
+      nextSlide.classList.add("is-active");
+      nextSlide.setAttribute("aria-hidden", "false");
+
+      current = target;
+      if (counter) counter.textContent = `${pad(current + 1)} / ${pad(total)}`;
+      restartProgressDot(current);
+      scheduleNext();
+    }
+
+    function stopTimer() {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    }
+
+    function scheduleNext() {
+      stopTimer();
+      if (prefersReducedMotion || isPaused || !inView || document.hidden) return;
+      timer = setTimeout(() => {
+        goTo(current + 1, 1);
+      }, AUTO_MS);
+    }
+
+    function setPaused(paused) {
+      isPaused = paused;
+      panel.classList.toggle("is-paused", paused);
+      if (paused) stopTimer();
+      else scheduleNext();
+    }
+
+    if (prevBtn) prevBtn.addEventListener("click", () => goTo(current - 1, -1));
+    if (nextBtn) nextBtn.addEventListener("click", () => goTo(current + 1, 1));
+
+    dots.forEach((dot, idx) => {
+      dot.addEventListener("click", () => goTo(idx, idx > current ? 1 : -1));
+    });
+
+    if (canHover) {
+      panel.addEventListener("mouseenter", () => setPaused(true));
+      panel.addEventListener("mouseleave", () => setPaused(false));
+    }
+
+    panel.addEventListener("focusin", () => setPaused(true));
+    panel.addEventListener("focusout", (e) => {
+      if (!panel.contains(e.relatedTarget)) setPaused(false);
+    });
+
+    panel.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") goTo(current + 1, 1);
+      else if (e.key === "ArrowLeft") goTo(current - 1, -1);
+    });
+
+    // Touch swipe support on phones
+    if (stage) {
+      let touchStartX = 0;
+      stage.addEventListener(
+        "touchstart",
+        (e) => {
+          touchStartX = e.changedTouches[0].clientX;
+        },
+        { passive: true }
+      );
+      stage.addEventListener(
+        "touchend",
+        (e) => {
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          if (Math.abs(dx) > 48) {
+            goTo(current + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+          }
+        },
+        { passive: true }
+      );
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopTimer();
+      else scheduleNext();
+    });
+
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          inView = entries[0].isIntersecting;
+          panel.classList.toggle("is-paused", !inView || isPaused);
+          if (inView) scheduleNext();
+          else stopTimer();
+        },
+        { threshold: 0.2 }
+      );
+      io.observe(panel);
+    } else {
+      scheduleNext();
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     5. Booking Modal
      ------------------------------------------------------------------------ */
   function initModal() {
     const modal = document.getElementById("booking-modal");
@@ -481,6 +631,24 @@
       );
     }
 
+    // Testimonials panel reveal
+    const tPanel = document.querySelector(".testimonials-panel");
+    if (tPanel) {
+      gsap.from(tPanel, {
+        y: isSmallScreen ? 24 : 38,
+        scale: isSmallScreen ? 0.98 : 0.96,
+        opacity: 0,
+        duration: 0.85,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: {
+          trigger: tPanel,
+          start: "top 85%",
+          once: true,
+        },
+      });
+    }
+
     // Editorial "come over" reveal for the orange footer panel
     const footerWrap = document.querySelector(".footer-wrap");
     const footerPanel = document.querySelector(".footer-panel");
@@ -536,6 +704,7 @@
     initNavigation();
     initFingerprint();
     initReportBands();
+    initTestimonials();
     initModal();
     initAnimations();
   }
