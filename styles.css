@@ -412,17 +412,25 @@ footer[id] {
 .hero-content {
   position: relative;
   z-index: 2;
-  max-width: 880px;
+  max-width: 1080px;
   margin-inline: auto;
 }
 
 .hero-title {
   font-family: var(--font-heading);
   font-weight: 800;
-  font-size: clamp(2.65rem, 7.2vw, 5.9rem);
-  line-height: 0.96;
-  letter-spacing: -0.045em;
+  font-size: clamp(1.65rem, 6.2vw, 5.2rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   color: var(--white);
+}
+
+.hero-title .line-inner {
+  white-space: nowrap;
+}
+
+.accent-orange {
+  color: var(--orange);
 }
 
 .hero-sub {
@@ -1299,9 +1307,9 @@ footer[id] {
   }
 
   .hero-title {
-    font-size: clamp(2.2rem, 10.6vw, 3.1rem);
-    line-height: 0.98;
-    letter-spacing: -0.04em;
+    font-size: clamp(1.5rem, 7.6vw, 2.75rem);
+    line-height: 1.04;
+    letter-spacing: -0.035em;
   }
 
   .hero-sub {
@@ -1584,7 +1592,7 @@ footer[id] {
   }
 
   .hero-title {
-    font-size: 2.05rem;
+    font-size: clamp(1.4rem, 7.4vw, 1.85rem);
   }
 }
 
