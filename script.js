@@ -525,24 +525,22 @@
       ScrollTrigger.config({ ignoreMobileResize: true });
     }
 
-    // Hero headline lines rise into view once
+    // Hero headline rises cleanly without hiding LCP text (opacity stays 1)
     gsap.from(".hero-title .line-inner", {
-      yPercent: 112,
-      opacity: 0,
-      duration: 0.85,
-      ease: "power4.out",
-      stagger: 0.09,
-      clearProps: "transform,opacity",
+      yPercent: 28,
+      duration: 0.65,
+      ease: "power3.out",
+      stagger: 0.08,
+      clearProps: "transform",
     });
 
     gsap.from([".hero-sub", ".btn-hero"], {
-      y: 18,
-      opacity: 0,
-      duration: 0.7,
+      y: 14,
+      duration: 0.6,
       ease: "power3.out",
-      stagger: 0.08,
-      delay: 0.2,
-      clearProps: "transform,opacity",
+      stagger: 0.06,
+      delay: 0.12,
+      clearProps: "transform",
     });
 
     if (!ScrollTrigger) return;
