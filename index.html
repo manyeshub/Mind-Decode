@@ -34,7 +34,7 @@
       rel="stylesheet"
     />
   </noscript>
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -131,11 +131,11 @@
           <div class="arch-frame arch-morph" id="arch-morph">
             <canvas
               id="brain-print-canvas"
-              class="morph-canvas"
-              width="600"
-              height="750"
+              class="morph-canvas morph-canvas-line"
+              width="1200"
+              height="1500"
               role="img"
-              aria-label="Interactive particle illustration morphing between a brain and a fingerprint"
+              aria-label="Artistic illustration: one line forming a brain, then a fingerprint"
             ></canvas>
             <div class="morph-hud-top" aria-hidden="true">
               <span class="morph-badge" id="morph-badge">
@@ -144,7 +144,7 @@
               </span>
             </div>
             <div class="morph-hud-bottom" aria-hidden="true">
-              <span class="morph-hint">Tap to morph · Hover to ripple</span>
+              <span class="morph-hint">Tap to morph</span>
               <div class="morph-bar">
                 <span class="morph-bar-fill" id="morph-bar-fill"></span>
               </div>
@@ -787,6 +787,6 @@
   <!-- GSAP & ScrollTrigger -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-  <script src="script.js?v=13" defer></script>
+  <script src="script.js?v=14" defer></script>
 </body>
 </html>
