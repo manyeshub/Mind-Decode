@@ -187,10 +187,6 @@
     const g = canvas.getContext("2d");
     if (!g) return;
 
-    const labelEl = document.getElementById("morph-label");
-    const dotEl = document.getElementById("morph-dot");
-    const barFill = document.getElementById("morph-bar-fill");
-
     const W = 600;
     const H = 750;
     const N = isSmallScreen ? 950 : 1600;
@@ -320,34 +316,9 @@
 
     let rafId = null;
     let inView = true;
-    let phaseBoost = 0;
-    let lastState = "";
-
-    // Tap / click jumps smoothly between Brain and Fingerprint
-    if (!prefersReducedMotion) {
-      frame.addEventListener("click", () => {
-        phaseBoost += 5500;
-      });
-    }
-
-    function updateHUD(m, progress) {
-      if (barFill) barFill.style.transform = `scaleX(${progress.toFixed(3)})`;
-      const state = m < 0.1 ? "brain" : m > 0.9 ? "print" : "morph";
-      if (state === lastState) return;
-      lastState = state;
-      if (labelEl) {
-        labelEl.textContent =
-          state === "brain" ? "Brain" : state === "print" ? "Fingerprint" : "One Line";
-      }
-      if (dotEl) {
-        dotEl.classList.toggle("is-orange", state === "morph");
-        dotEl.classList.toggle("is-lime", state === "print");
-      }
-    }
 
     function draw(ms) {
-      const now = ms + phaseBoost;
-      const t = prefersReducedMotion ? 8 : (now / 1000) % 12;
+      const t = prefersReducedMotion ? 8 : (ms / 1000) % 12;
       const drawP = prefersReducedMotion ? 1 : clamp(ms / 2400);
       const m =
         t < 4
@@ -357,8 +328,6 @@
           : t < 9.5
           ? 1
           : 1 - (t - 9.5) / 2.5;
-
-      updateHUD(m, t / 12);
 
       g.clearRect(0, 0, W, H);
 
@@ -383,7 +352,7 @@
         g.restore();
       }
 
-      const wavePhase = now / 300;
+      const wavePhase = ms / 300;
       const n = Math.max(2, (drawP * N) | 0);
       for (let i = 0; i < n; i++) {
         const s = i / N;
@@ -406,7 +375,7 @@
       g.stroke();
 
       // Single bright lime signal (#B9F35A) travelling along the line
-      const head = (((now / 2600) % 1) * n) | 0;
+      const head = (((ms / 2600) % 1) * n) | 0;
       const tailLen = isSmallScreen ? 46 : 70;
       const tail = Math.max(0, head - tailLen);
       if (head > tail + 1) {
